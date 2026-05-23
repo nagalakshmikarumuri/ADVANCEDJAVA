@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biofuel Dashboard - CropWaste Connect</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-blue-50">
+<header class="bg-blue-600 text-white p-4">
+    <div class="max-w-6xl mx-auto flex justify-between items-center">
+        <h1 class="text-2xl font-bold">🏭 CropWaste Connect - Biofuel Industry</h1>
+        <a href="agriwaste1.html" class="bg-blue-700 px-4 py-2 rounded hover:bg-blue-800">← Back to Home</a>
+    </div>
+</header>
+
+<div class="max-w-6xl mx-auto p-6">
+    <!-- Welcome Section -->
+    <div class="bg-white rounded-lg shadow p-6 mb-6">
+        <h2 class="text-2xl font-bold text-blue-800 mb-2">Welcome, Biofuel Company! 🏭</h2>
+        <p class="text-gray-600">Browse and purchase crop waste for your biofuel production</p>
+    </div>
+
+    <!-- Search Filters -->
+    <div class="bg-white rounded-lg shadow p-6 mb-6">
+        <h3 class="text-xl font-bold mb-4">🔍 Search Raw Materials</h3>
+        <div class="grid md:grid-cols-4 gap-4">
+            <select id="cropFilter" class="border rounded p-3">
+                <option value="">All Crop Types</option>
+                <option>Corn Stalks</option>
+                <option>Wheat Straw</option>
+                <option>Rice Husks</option>
+                <option>Sugarcane Bagasse</option>
+                <option>Soybean Residue</option>
+            </select>
+            <input type="text" id="locationFilter" placeholder="Location" class="border rounded p-3">
+            <input type="number" id="minQuantity" placeholder="Min Quantity (tons)" class="border rounded p-3" min="1">
+            <button onclick="searchMaterials()" class="bg-blue-600 text-white rounded p-3 hover:bg-blue-700 font-semibold">Search</button>
+        </div>
+    </div>
+
+    <!-- Available Materials -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold">🌾 Available Raw Materials</h3>
+            <button onclick="refreshMaterials()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm">
+                🔄 Refresh
+            </button>
+        </div>
+        <div id="materialsList" class="space-y-4"></div>
+    </div>
+</div>
+
+<!-- Contact Modal (unchanged) -->
+<div id="contactModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-xl font-bold mb-4">📞 Contact Farmer</h3>
+        <div id="contactDetails" class="mb-4"></div>
+        <div class="space-y-3">
+            <textarea id="messageText" placeholder="Write your message to the farmer..." class="w-full border rounded p-3 h-24"></textarea>
+            <input type="text" id="companyName" placeholder="Your Company Name" class="w-full border rounded p-3">
+            <input type="email" id="companyEmail" placeholder="Your Email" class="w-full border rounded p-3">
+            <input type="tel" id="companyPhone" placeholder="Your Phone Number" class="w-full border rounded p-3">
+        </div>
+        <div class="flex space-x-3 mt-6">
+            <button onclick="sendMessage()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 flex-1">Send Message</button>
+            <button onclick="closeModal()" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentContact = {};
+
+    async function loadMaterials() {
+        try {
+            const response = await fetch('http://localhost:8080/api/cropwaste/all');
+            return await response.json();
+        } catch (err) {
+            console.error(err);
+            return [];
+        }
+    }
+
+    async function displayMaterials(materials = null) {
+        const container = document.getElementById('materialsList');
+        container.innerHTML = '';
+        const allMaterials = materials || await loadMaterials();
+
+        if (!allMaterials.length) {
+            container.innerHTML = '<p class="text-gray-500 text-center py-8">No materials found.</p>';
+            return;
+        }
+
+        allMaterials.forEach(material => {
+            const total = material.quantity * material.price;
+            const materialHTML = `
+                <div class="border rounded p-4 bg-gray-50">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h4 class="font-bold">${material.farmName}</h4>
+                            <p>${material.cropType} - ${material.quantity} tons - ${material.location}</p>
+                            <p class="text-blue-600 font-bold">₹${material.price}/ton (₹${total.toLocaleString()} total)</p>
+                            <p class="text-sm text-gray-500">Contact: ${material.contactPerson}</p>
+                            ${material.details ? `<p class="text-sm text-gray-600 mt-1">${material.details}</p>` : ''}
+                        </div>
+                        <button onclick="contactFarmer('${material.farmName}', '${material.contactPerson}', '${material.cropType}', ${material.quantity}, ${material.price})" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                            Contact Farmer
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.innerHTML += materialHTML;
+        });
+    }
+
+    function searchMaterials() {
+        const cropFilter = document.getElementById('cropFilter').value.trim().toLowerCase();
+        const locationFilter = document.getElementById('locationFilter').value.trim().toLowerCase();
+        const minQuantity = parseInt(document.getElementById('minQuantity').value) || 0;
+
+        displayMaterials().then(allMaterials => {
+            const filtered = allMaterials.filter(mat => {
+                return (!cropFilter || mat.cropType.toLowerCase().includes(cropFilter)) &&
+                       (!locationFilter || mat.location.toLowerCase().includes(locationFilter)) &&
+                       (mat.quantity >= minQuantity);
+            });
+            displayMaterials(filtered);
+        });
+    }
+
+    function refreshMaterials() { displayMaterials(); alert('Materials list refreshed!'); }
+
+    function contactFarmer(farmName, contact, cropType, quantity, price) {
+        currentContact = { farmName, contact, cropType, quantity, price };
+        const total = quantity * price;
+
+        document.getElementById('contactDetails').innerHTML = `
+            <div class="bg-blue-50 p-3 rounded">
+                <p><strong>Farm:</strong> ${farmName}</p>
+                <p><strong>Contact:</strong> ${contact}</p>
+                <p><strong>Product:</strong> ${cropType} - ${quantity} tons</p>
+                <p><strong>Price:</strong> ₹${price}/ton (₹${total.toLocaleString()} total)</p>
+            </div>
+        `;
+        document.getElementById('messageText').value = `Hi ${contact},\n\nI'm interested in purchasing your ${cropType} (${quantity} tons) listed at ₹${price}/ton.\n\nThank you!`;
+        document.getElementById('contactModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+        document.getElementById('contactModal').classList.add('hidden');
+        document.getElementById('messageText').value = '';
+        document.getElementById('companyName').value = '';
+        document.getElementById('companyEmail').value = '';
+        document.getElementById('companyPhone').value = '';
+    }
+
+    function sendMessage() {
+        const message = document.getElementById('messageText').value.trim();
+        const companyName = document.getElementById('companyName').value.trim();
+        const email = document.getElementById('companyEmail').value.trim();
+
+        if (!message || !companyName || !email) {
+            alert('Please fill in all required fields (message, company name, and email).');
+            return;
+        }
+        alert(`Message sent to ${currentContact.contact} at ${currentContact.farmName}!`);
+        closeModal();
+    }
+
+    window.onload = function() { displayMaterials(); };
+</script>
+</body>
+</html>

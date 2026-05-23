@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farmer Dashboard - CropWaste Connect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-green-50">
+    <!-- Header -->
+    <header class="bg-green-600 text-white p-4">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold">🌾 CropWaste Connect - Farmer</h1>
+            <a href="agriwaste1.html" class="bg-green-700 px-4 py-2 rounded hover:bg-green-800">← Back to Home</a>
+        </div>
+    </header>
+
+    <div class="max-w-6xl mx-auto p-6">
+        <!-- Welcome Section -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h2 class="text-2xl font-bold text-green-800 mb-2">Welcome, Farmer! 🚜</h2>
+            <p class="text-gray-600">List your crop waste and connect with biofuel companies</p>
+        </div>
+
+        <!-- Add Listing Form -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h3 class="text-xl font-bold mb-4">📝 List Your Crop Waste</h3>
+            <form id="listingForm" class="grid md:grid-cols-2 gap-4">
+                <input type="text" id="farmName" placeholder="Farm Name" class="border rounded p-3" required>
+                <input type="text" id="contactPerson" placeholder="Contact Person" class="border rounded p-3" required>
+                <select id="cropType" class="border rounded p-3" required>
+                    <option value="">Select Crop Type</option>
+                    <option>Corn Stalks</option>
+                    <option>Wheat Straw</option>
+                    <option>Rice Husks</option>
+                    <option>Sugarcane Bagasse</option>
+                    <option>Soybean Residue</option>
+                </select>
+                <input type="number" id="quantity" placeholder="Quantity (tons)" class="border rounded p-3" required min="1">
+                <input type="text" id="location" placeholder="Location (City, State)" class="border rounded p-3" required>
+                <input type="number" id="price" placeholder="Price per ton (₹)" class="border rounded p-3" required min="1">
+                <textarea id="details" placeholder="Additional details..." class="border rounded p-3 md:col-span-2 h-20"></textarea>
+                <button type="button" onclick="addOrUpdateListing()" class="bg-green-600 text-white rounded p-3 hover:bg-green-700 md:col-span-2 font-semibold">
+                    📋 Create / Update Listing
+                </button>
+            </form>
+        </div>
+
+        <!-- My Listings -->
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-xl font-bold mb-4">📊 My Current Listings</h3>
+            <div id="myListings" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <script>
+        let editingId = null; // store the id of the listing being edited
+
+        // Add or update listing
+        async function addOrUpdateListing() {
+            const farmName = document.getElementById('farmName').value.trim();
+            const contactPerson = document.getElementById('contactPerson').value.trim();
+            const cropType = document.getElementById('cropType').value;
+            const quantity = parseInt(document.getElementById('quantity').value);
+            const location = document.getElementById('location').value.trim();
+            const price = parseFloat(document.getElementById('price').value);
+            const details = document.getElementById('details').value.trim();
+
+            if (!farmName || !contactPerson || !cropType || !quantity || !location || !price) {
+                alert('Please fill in all required fields!');
+                return;
+            }
+
+            const listingData = { farmName, contactPerson, cropType, quantity, location, price, details };
+
+            try {
+                let response;
+                if (editingId) {
+                    // Update existing listing
+                    response = await fetch(`http://localhost:8080/api/cropwaste/delete/${editingId}`, {
+                        method: 'DELETE'
+                    });
+
+                    if (!response.ok) throw new Error('Failed to delete old listing for update');
+
+                    response = await fetch('http://localhost:8080/api/cropwaste/add', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(listingData)
+                    });
+
+                    if (response.ok) {
+                        alert('Listing updated successfully!');
+                        editingId = null;
+                    } else {
+                        alert('Failed to update listing.');
+                    }
+                } else {
+                    // Create new listing
+                    response = await fetch('http://localhost:8080/api/cropwaste/add', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(listingData)
+                    });
+
+                    if (response.ok) {
+                        alert('Listing created successfully!');
+                    } else {
+                        alert('Failed to create listing.');
+                    }
+                }
+
+                document.getElementById('listingForm').reset();
+                displayListings();
+            } catch (err) {
+                console.error(err);
+                alert('Error saving listing to backend.');
+            }
+        }
+
+        // Load and display listings from backend
+        async function displayListings() {
+            const container = document.getElementById('myListings');
+            container.innerHTML = '';
+            try {
+                const response = await fetch('http://localhost:8080/api/cropwaste/all');
+                const listings = await response.json();
+
+                listings.forEach(listing => {
+                    const total = listing.quantity * listing.price;
+                    const listingHTML = `
+                        <div class="border rounded p-4 bg-gray-50">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="font-bold">${listing.farmName}</h4>
+                                    <p>${listing.cropType} - ${listing.quantity} tons - ${listing.location}</p>
+                                    <p class="text-green-600 font-bold">₹${listing.price}/ton (₹${total.toLocaleString()} total)</p>
+                                    ${listing.details ? `<p class="text-sm text-gray-600 mt-1">${listing.details}</p>` : ''}
+                                </div>
+                                <div class="space-x-2">
+                                    <button onclick="loadForEdit(${listing.id})" class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">Edit</button>
+                                    <button onclick="deleteListing(${listing.id})" class="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700">Delete</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    container.innerHTML += listingHTML;
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // Load listing data into form for editing
+        async function loadForEdit(id) {
+            try {
+                const response = await fetch('http://localhost:8080/api/cropwaste/all');
+                const listings = await response.json();
+                const listing = listings.find(l => l.id === id);
+                if (!listing) return alert('Listing not found');
+
+                document.getElementById('farmName').value = listing.farmName;
+                document.getElementById('contactPerson').value = listing.contactPerson;
+                document.getElementById('cropType').value = listing.cropType;
+                document.getElementById('quantity').value = listing.quantity;
+                document.getElementById('location').value = listing.location;
+                document.getElementById('price').value = listing.price;
+                document.getElementById('details').value = listing.details || '';
+
+                editingId = id; // mark as editing
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                alert('Listing loaded for editing. Make changes and click "Create / Update Listing".');
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // Delete listing
+        async function deleteListing(id) {
+            try {
+                const response = await fetch(`http://localhost:8080/api/cropwaste/delete/${id}`, { method: 'DELETE' });
+                if (response.ok) {
+                    alert('Listing deleted successfully!');
+                    displayListings();
+                } else {
+                    alert('Failed to delete listing.');
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        window.onload = displayListings;
+    </script>
+</body>
+</html>

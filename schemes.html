@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>All India Farmer Schemes Portal - Kisan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .scheme-card { transition: all 0.3s ease; }
+    .scheme-card:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+    .filter-btn.active { background: #059669; color: white; }
+    .pagination-btn { transition: all 0.2s ease; }
+    .pagination-btn:hover { background: #f3f4f6; }
+    .pagination-btn.active { background: #059669; color: white; }
+    .loading-spinner { animation: spin 1s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .notification { animation: slideIn 0.3s ease-out; }
+    @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-green-50 to-blue-50 min-h-screen">
+  <!-- Header -->
+  <header class="bg-white shadow-lg border-b-4 border-green-500">
+    <div class="max-w-7xl mx-auto px-4 py-6">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="w-12 h-12 bg-green-600 rounded-full flex items-center justify-center">
+            <span class="text-white text-xl font-bold">🇮🇳</span>
+          </div>
+          <div>
+            <h1 class="text-2xl font-bold text-gray-800">All India Farmer Schemes Portal</h1>
+            <p class="text-gray-600">Government of India - Ministry of Agriculture & Farmers Welfare</p>
+          </div>
+        </div>
+        <div class="hidden md:flex items-center space-x-4">
+          <div class="text-center">
+            <div class="text-2xl font-bold text-green-600" id="totalSchemes">Loading...</div>
+            <div class="text-xs text-gray-600">Active Schemes</div>
+          </div>
+          <div class="text-center">
+            <div class="text-2xl font-bold text-blue-600" id="totalBeneficiaries">-</div>
+            <div class="text-xs text-gray-600">Beneficiaries</div>
+          </div>
+          <span class="text-sm text-gray-600">📞 Kisan Call Centre: 1800-180-1551</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div class="bg-white rounded-lg p-6 flex items-center space-x-3">
+      <div class="loading-spinner w-6 h-6 border-2 border-green-600 border-t-transparent rounded-full"></div>
+      <span class="text-gray-700">Loading schemes from server...</span>
+    </div>
+  </div>
+
+  <!-- Notification Toast -->
+  <div id="notification" class="fixed top-4 right-4 z-50 hidden">
+    <div class="notification bg-white border-l-4 border-green-500 rounded-lg shadow-lg p-4 max-w-sm">
+      <div class="flex items-center">
+        <div class="flex-shrink-0">
+          <span id="notificationIcon" class="text-2xl">✅</span>
+        </div>
+        <div class="ml-3">
+          <p id="notificationMessage" class="text-sm font-medium text-gray-900"></p>
+        </div>
+        <button id="closeNotification" class="ml-auto text-gray-400 hover:text-gray-600">
+          <span class="sr-only">Close</span>
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="max-w-7xl mx-auto px-4 py-6">
+    
+    <!-- Search & Filters -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+      <div class="flex flex-col md:flex-row gap-4 items-center mb-4">
+        <div class="flex-1 relative">
+          <input type="text" id="searchInput" placeholder="Search schemes by name, category, benefits, or ministry..."
+                 class="w-full px-4 py-3 pl-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+          <div class="absolute left-3 top-3.5 text-gray-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button class="filter-btn active px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium transition-colors" data-category="all">All Schemes</button>
+          <button class="filter-btn px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium transition-colors" data-category="subsidy">Subsidies</button>
+          <button class="filter-btn px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium transition-colors" data-category="insurance">Insurance</button>
+          <button class="filter-btn px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium transition-colors" data-category="loan">Loans</button>
+          <button class="filter-btn px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium transition-colors" data-category="training">Training</button>
+          <button class="filter-btn px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium transition-colors" data-category="welfare">Welfare</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-4 items-center">
+        <select id="stateFilter" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+          <option value="">All States/UTs</option>
+          <option value="national">Central/National Schemes</option>
+        </select>
+
+        <select id="ministryFilter" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+          <option value="">All Ministries</option>
+        </select>
+
+        <select id="sortBy" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+          <option value="name">Sort by Name</option>
+          <option value="category">Sort by Category</option>
+          <option value="benefit">Sort by Benefit Amount</option>
+          <option value="launch_date">Sort by Launch Date</option>
+        </select>
+        <!-- Category Filter -->
+        <select id="categoryFilter" class="border rounded p-2 text-sm">
+          <option value="">All Categories</option>
+          <option value="subsidy">Subsidy</option>
+          <option value="insurance">Insurance</option>
+          <option value="loan">Loan</option>
+          <option value="training">Training</option>
+          <option value="welfare">Welfare</option>
+        </select>
+
+        <button id="refreshData" class="px-4 py-2 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 transition-colors">🔄 Refresh Data</button>
+
+        <div class="text-sm text-gray-600">Showing <span id="resultCount">0</span> schemes</div>
+      </div>
+    </div>
+
+    <!-- Schemes Grid -->
+    <div id="schemesContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8"></div>
+
+    <!-- Pagination -->
+    <div id="pagination" class="flex justify-center items-center space-x-2"></div>
+  </div>
+
+  <!-- Modal & Error Modal -->
+  <div id="schemeModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+      <div class="p-6">
+        <div class="flex justify-between items-start mb-4">
+          <div class="flex-1">
+            <h2 id="modalTitle" class="text-2xl font-bold text-gray-800 mb-2"></h2>
+            <div id="modalBadges" class="flex flex-wrap gap-2 mb-2"></div>
+            <p id="modalMinistry" class="text-sm text-gray-600"></p>
+          </div>
+          <button id="closeModal" class="text-gray-500 hover:text-gray-700 text-2xl ml-4">&times;</button>
+        </div>
+        <div id="modalContent" class="space-y-6"></div>
+        <div class="mt-8 flex gap-3 pt-6 border-t">
+          <button id="applyNowBtn" class="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center space-x-2">
+            <span>🚀</span><span>Apply Now (Official Portal)</span>
+          </button>
+          <button id="downloadGuidelinesBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center space-x-2">
+            <span>📄</span><span>Download Guidelines</span>
+          </button>
+          <button id="shareSchemeBtn" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-3 rounded-lg font-medium transition-colors">📤 Share</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="errorModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 text-center">
+      <div class="text-6xl mb-4">⚠️</div>
+      <h3 class="text-xl font-bold text-gray-800 mb-2">Connection Error</h3>
+      <p id="errorMessage" class="text-gray-600 mb-6">Unable to connect to the server. Please check your internet connection and try again.</p>
+      <div class="flex gap-3">
+        <button id="retryConnection" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-medium transition-colors flex-1">Retry</button>
+        <button id="closeErrorModal" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share Popup -->
+  <div id="sharePopup" style="position: absolute; background: white; border: 1px solid #ccc; border-radius: 8px; padding: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); z-index: 1000; min-width: 200px; display: none;">
+    <button id="shareCopyLink" style="width:100%; padding:8px; margin-bottom:6px; border:none; background:#059669; color:white; border-radius:4px; cursor:pointer;">Copy Link</button>
+    <button id="shareNative" style="width:100%; padding:8px; border:none; background:#3b82f6; color:white; border-radius:4px; cursor:pointer;">Share via Device</button>
+  </div>
+
+  <script>
+    // Configuration: served from same origin -> base '/api'
+    const API_CONFIG = {
+      BASE_URL: '/api',
+      ENDPOINTS: {
+        SCHEMES: '/schemes',
+        STATES: '/states',
+        MINISTRIES: '/ministries',
+        DOWNLOAD_GUIDELINES: '/schemes/{id}/guidelines',
+        SCHEME_STATS: '/scheme-stats'
+      },
+      TIMEOUT: 10000
+    };
+
+    // DOM references
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const schemesContainer = document.getElementById('schemesContainer');
+    const searchInput = document.getElementById('searchInput');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const stateFilter = document.getElementById('stateFilter');
+    const ministryFilter = document.getElementById('ministryFilter');
+    const sortBy = document.getElementById('sortBy');
+    const resultCount = document.getElementById('resultCount');
+    const pagination = document.getElementById('pagination');
+    const refreshData = document.getElementById('refreshData');
+    const categoryFilterDropdown = document.getElementById('categoryFilter'); // Reference to the category dropdown
+
+    const modal = document.getElementById('schemeModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBadges = document.getElementById('modalBadges');
+    const modalMinistry = document.getElementById('modalMinistry');
+    const modalContent = document.getElementById('modalContent');
+    const closeModal = document.getElementById('closeModal');
+    const applyNowBtn = document.getElementById('applyNowBtn');
+    const downloadGuidelinesBtn = document.getElementById('downloadGuidelinesBtn');
+    const shareSchemeBtn = document.getElementById('shareSchemeBtn');
+
+    const errorModal = document.getElementById('errorModal');
+    const errorMessage = document.getElementById('errorMessage');
+    const retryConnection = document.getElementById('retryConnection');
+    const closeErrorModal = document.getElementById('closeErrorModal');
+
+    const notification = document.getElementById('notification');
+    const notificationIcon = document.getElementById('notificationIcon');
+    const notificationMessage = document.getElementById('notificationMessage');
+    const closeNotification = document.getElementById('closeNotification');
+
+    const sharePopup = document.getElementById('sharePopup'); // Reference to the share popup
+
+    // state
+    let allSchemes = [];
+    let filteredSchemes = [];
+    let currentScheme = null;
+    let currentPage = 1;
+    const schemesPerPage = 9;
+
+    // APIService
+    class APIService {
+      static async makeRequest(endpoint, options = {}) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.TIMEOUT);
+
+        try {
+          const response = await fetch(`${API_CONFIG.BASE_URL}${endpoint}`, {
+            ...options,
+            signal: controller.signal,
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              ...options.headers
+            }
+          });
+
+          clearTimeout(timeoutId);
+
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+
+          return await response.json();
+        } catch (error) {
+          clearTimeout(timeoutId);
+          if (error.name === 'AbortError') {
+            throw new Error('Request timeout - Server is taking too long to respond');
+          }
+          throw error;
+        }
+      }
+
+      static async getAllSchemes() { return await this.makeRequest(API_CONFIG.ENDPOINTS.SCHEMES); }
+      static async getStates() { return await this.makeRequest(API_CONFIG.ENDPOINTS.STATES); }
+      static async getMinistries() { return await this.makeRequest(API_CONFIG.ENDPOINTS.MINISTRIES); }
+      static async getSchemeStats() { return await this.makeRequest(API_CONFIG.ENDPOINTS.SCHEME_STATS); }
+
+      static async downloadGuidelines(schemeId) {
+        const endpoint = API_CONFIG.ENDPOINTS.DOWNLOAD_GUIDELINES.replace('{id}', schemeId);
+        const response = await fetch(`${API_CONFIG.BASE_URL}${endpoint}`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/pdf, application/octet-stream' }
+        });
+        if (!response.ok) throw new Error(`Failed to download guidelines: ${response.status}`);
+        return response.blob();
+      }
+    }
+
+    // helpers
+  /* function showNotification(message, type = 'success') {
+      const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+      notificationIcon.textContent = icons[type] || icons.info;
+      notificationMessage.textContent = message;
+      notification.classList.remove('hidden');
+      setTimeout(() => notification.classList.add('hidden'), 5000);
+    }*/
+
+   /* function showError(message) {
+      errorMessage.textContent = message;
+      errorModal.classList.remove('hidden');
+    }*/
+
+    function hideLoading() { loadingOverlay.classList.add('hidden'); }
+    function showLoading() { loadingOverlay.classList.remove('hidden'); }
+
+    function getCategoryColor(category) {
+      const colors = {
+        subsidy: 'bg-green-100 text-green-800',
+        insurance: 'bg-blue-100 text-blue-800',
+        loan: 'bg-purple-100 text-purple-800',
+        training: 'bg-orange-100 text-orange-800',
+        welfare: 'bg-red-100 text-red-800'
+      };
+      return colors[category] || 'bg-gray-100 text-gray-800';
+    }
+
+    function formatCurrency(amount) {
+      if (!amount || amount === 0) return 'Variable';
+      return `₹${amount.toLocaleString('en-IN')}`;
+    }
+
+    function formatDate(dateString) {
+      if (!dateString) return 'N/A';
+      return new Date(dateString).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    // load functions
+    async function loadAllData() {
+      try {
+        showLoading();
+        const schemesData = await APIService.getAllSchemes();
+        allSchemes = schemesData.schemes || schemesData || [];
+        await Promise.all([loadStates(), loadMinistries(), loadStats()]);
+        filteredSchemes = [...allSchemes]; // Initialize filteredSchemes
+        renderSchemes(filteredSchemes); // Render initial list
+        updateStats(); // Update general stats
+        hideLoading();
+        showNotification(`Loaded ${allSchemes.length} schemes successfully!`);
+      } catch (error) {
+        console.error('Error loading data:', error);
+        hideLoading();
+        showError(`Failed to load schemes data: ${error.message}`);
+      }
+    }
+
+    async function loadStates() {
+      try {
+        const states = await APIService.getStates();
+        populateStateFilter(states || []);
+      } catch (error) {
+        console.warn('Could not load states:', error.message);
+      }
+    }
+
+    async function loadMinistries() {
+      try {
+        const ministries = await APIService.getMinistries();
+        populateMinistryFilter(ministries || []);
+      } catch (error) {
+        console.warn('Could not load ministries:', error.message);
+      }
+    }
+
+    async function loadStats() {
+      try {
+        const stats = await APIService.getSchemeStats();
+        updateStatsFromAPI(stats || {});
+      } catch (error) {
+        console.warn('Could not load stats:', error.message);
+      }
+    }
+
+    function populateStateFilter(states) {
+      states.forEach(state => {
+        const option = document.createElement('option');
+        option.value = state.code;
+        option.textContent = state.name;
+        stateFilter.appendChild(option);
+      });
+    }
+
+    function populateMinistryFilter(ministries) {
+      ministries.forEach(ministry => {
+        const option = document.createElement('option');
+        option.value = ministry.code;
+        option.textContent = ministry.name;
+        ministryFilter.appendChild(option);
+      });
+    }
+
+    function updateStats() {
+      const stats = {
+        total: allSchemes.length,
+        subsidy: allSchemes.filter(s => s.category === 'subsidy').length,
+        insurance: allSchemes.filter(s => s.category === 'insurance').length,
+        loan: allSchemes.filter(s => s.category === 'loan').length,
+        training: allSchemes.filter(s => s.category === 'training').length,
+        welfare: allSchemes.filter(s => s.category === 'welfare').length
+      };
+
+      document.getElementById('totalSchemes').textContent = stats.total;
+      document.getElementById('subsidyCount').textContent = stats.subsidy;
+      document.getElementById('insuranceCount').textContent = stats.insurance;
+      document.getElementById('loanCount').textContent = stats.loan;
+      document.getElementById('trainingCount').textContent = stats.training;
+      document.getElementById('welfareCount').textContent = stats.welfare;
+    }
+
+    function updateStatsFromAPI(stats) {
+      if (stats.totalSchemes) document.getElementById('totalSchemes').textContent = stats.totalSchemes;
+      if (stats.totalBeneficiaries) document.getElementById('totalBeneficiaries').textContent = stats.totalBeneficiaries;
+      if (stats.categoryWise) {
+        Object.keys(stats.categoryWise).forEach(category => {
+          const element = document.getElementById(`${category}Count`);
+          if (element) element.textContent = stats.categoryWise[category];
+        });
+      }
+    }
+
+    // render & pagination
+    function renderSchemes(schemesToRender) {
+      const startIndex = (currentPage - 1) * schemesPerPage;
+      const endIndex = startIndex + schemesPerPage;
+      const paginatedSchemes = schemesToRender.slice(startIndex, endIndex);
+
+      schemesContainer.innerHTML = '';
+      resultCount.textContent = schemesToRender.length;
+
+      if (paginatedSchemes.length === 0) {
+        schemesContainer.innerHTML = `
+          <div class="col-span-full text-center py-12">
+            <div class="text-6xl mb-4">🔍</div>
+            <h3 class="text-xl font-semibold text-gray-600 mb-2">No schemes found</h3>
+            <p class="text-gray-500">Try adjusting your search or filter criteria</p>
+            <button onclick="clearAllFilters()" class="mt-4 px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">Clear All Filters</button>
+          </div>
+        `;
+        renderPagination(schemesToRender);
+        return;
+      }
+
+      paginatedSchemes.forEach(scheme => {
+        const schemeCard = document.createElement('div');
+        schemeCard.className = 'scheme-card bg-white rounded-xl shadow-lg p-6 cursor-pointer border border-gray-100 hover:border-green-200';
+        schemeCard.innerHTML = `
+          <div class="flex items-start justify-between mb-4">
+            <div class="text-3xl">${scheme.icon || '🏛️'}</div>
+            <div class="text-right">
+              <span class="px-3 py-1 text-xs font-medium rounded-full ${getCategoryColor(scheme.category)}">${(scheme.category || '').charAt(0).toUpperCase() + (scheme.category || '').slice(1)}</span>
+              <div class="text-xs text-gray-500 mt-1">${scheme.coverage || 'All India'}</div>
+            </div>
+          </div>
+          <h3 class="text-lg font-semibold text-gray-800 mb-2 line-clamp-2">${scheme.name}</h3>
+          <p class="text-gray-600 text-sm mb-4 line-clamp-3">${scheme.shortDescription || scheme.description}</p>
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs text-green-600 font-medium">✓ ${scheme.status || 'Active'}</span>
+            <span class="text-xs text-blue-600 font-medium">${formatCurrency(scheme.maxBenefit)}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-500">${scheme.ministry || 'Ministry of Agriculture'}</span>
+            <button class="text-green-600 hover:text-green-700 font-medium text-sm transition-colors">View Details →</button>
+          </div>
+        `;
+        schemeCard.addEventListener('click', () => openModal(scheme));
+        schemesContainer.appendChild(schemeCard);
+      });
+
+      renderPagination(schemesToRender);
+    }
+
+    function renderPagination(schemesToRender) {
+      const totalPages = Math.ceil(schemesToRender.length / schemesPerPage);
+      pagination.innerHTML = '';
+      if (totalPages <= 1) return;
+
+      const prevBtn = document.createElement('button');
+      prevBtn.className = `pagination-btn px-4 py-2 rounded-lg border ${currentPage === 1 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100'}`;
+      prevBtn.innerHTML = '← Previous';
+      prevBtn.disabled = currentPage === 1;
+      prevBtn.addEventListener('click', () => {
+        if (currentPage > 1) {
+          currentPage--;
+          renderSchemes(filteredSchemes);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+      pagination.appendChild(prevBtn);
+
+      const startPage = Math.max(1, currentPage - 2);
+      const endPage = Math.min(totalPages, currentPage + 2);
+
+      if (startPage > 1) {
+        const firstBtn = document.createElement('button');
+        firstBtn.className = 'pagination-btn px-3 py-2 rounded-lg border hover:bg-gray-100';
+        firstBtn.textContent = '1';
+        firstBtn.addEventListener('click', () => {
+          currentPage = 1;
+          renderSchemes(filteredSchemes);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        pagination.appendChild(firstBtn);
+
+        if (startPage > 2) {
+          const ellipsis = document.createElement('span');
+          ellipsis.className = 'px-3 py-2 text-gray-500';
+          ellipsis.textContent = '...';
+          pagination.appendChild(ellipsis);
+        }
+      }
+
+      for (let i = startPage; i <= endPage; i++) {
+        const pageBtn = document.createElement('button');
+        pageBtn.className = `pagination-btn px-3 py-2 rounded-lg border ${i === currentPage ? 'active' : 'hover:bg-gray-100'}`;
+        pageBtn.textContent = i;
+        pageBtn.addEventListener('click', () => {
+          currentPage = i;
+          renderSchemes(filteredSchemes);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        pagination.appendChild(pageBtn);
+      }
+
+      if (endPage < totalPages) {
+        if (endPage < totalPages - 1) {
+          const ellipsis = document.createElement('span');
+          ellipsis.className = 'px-3 py-2 text-gray-500';
+          ellipsis.textContent = '...';
+          pagination.appendChild(ellipsis);
+        }
+
+        const lastBtn = document.createElement('button');
+        lastBtn.className = 'pagination-btn px-3 py-2 rounded-lg border hover:bg-gray-100';
+        lastBtn.textContent = totalPages;
+        lastBtn.addEventListener('click', () => {
+          currentPage = totalPages;
+          renderSchemes(filteredSchemes);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        pagination.appendChild(lastBtn);
+      }
+
+      const nextBtn = document.createElement('button');
+      nextBtn.className = `pagination-btn px-4 py-2 rounded-lg border ${currentPage === totalPages ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100'}`;
+      nextBtn.innerHTML = 'Next →';
+      nextBtn.disabled = currentPage === totalPages;
+      nextBtn.addEventListener('click', () => {
+        if (currentPage < totalPages) {
+          currentPage++;
+          renderSchemes(filteredSchemes);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+      pagination.appendChild(nextBtn);
+    }
+
+    // modal functions
+    function openModal(scheme) {
+      currentScheme = scheme;
+      modalTitle.textContent = scheme.name;
+      modalMinistry.textContent = `${scheme.ministry || 'Ministry of Agriculture & Farmers Welfare'} | Launched: ${formatDate(scheme.launchDate)}`;
+
+      modalBadges.innerHTML = `
+        <span class="px-3 py-1 text-sm font-medium rounded-full ${getCategoryColor(scheme.category)}">${(scheme.category || '').charAt(0).toUpperCase() + (scheme.category || '').slice(1)}</span>
+        <span class="px-3 py-1 text-sm font-medium rounded-full bg-gray-100 text-gray-800">${scheme.coverage || 'All India'}</span>
+        <span class="px-3 py-1 text-sm font-medium rounded-full bg-blue-100 text-blue-800">${scheme.status || 'Active'}</span>
+      `;
+
+      modalContent.innerHTML = `
+        <div class="bg-gradient-to-r from-green-50 to-blue-50 p-6 rounded-lg mb-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-3">Scheme Overview</h3>
+          <p class="text-gray-700">${scheme.detailedDescription || scheme.description || scheme.shortDescription}</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-4">
+            <div class="bg-white border border-gray-200 rounded-lg p-4">
+              <h4 class="font-semibold text-gray-800 mb-2 flex items-center"><span class="mr-2">💰</span> Benefits & Financial Support</h4>
+              <p class="text-gray-600 text-sm">${scheme.benefits || 'Financial assistance as per scheme guidelines'}</p>
+              ${scheme.maxBenefit ? `
+Maximum Benefit: ${formatCurrency(scheme.maxBenefit)}</strong></div>` : ''}
+            </div>
+
+            <div class="bg-white border border-gray-200 rounded-lg p-4">
+              <h4 class="font-semibold text-gray-800 mb-2 flex items-center"><span class="mr-2">✅</span> Eligibility Criteria</h4>
+              <p class="text-gray-600 text-sm">${scheme.eligibility || 'As per scheme guidelines'}</p>
+            </div>
+
+            <div class="bg-white border border-gray-200 rounded-lg p-4">
+              <h4 class="font-semibold text-gray-800 mb-2 flex items-center"><span class="mr-2">📋</span> Required Documents</h4>
+              <p class="text-gray-600 text-sm">${scheme.documents || 'Standard KYC and eligibility documents'}</p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="bg-white border border-gray-200 rounded-lg p-4">
+              <h4 class="font-semibold text-gray-800 mb-2 flex items-center"><span class="mr-2">🚀</span> Application Process</h4>
+              <p class="text-gray-600 text-sm">${scheme.applicationProcess || 'Apply through official government portal'}</p>
+            </div>
+
+            <div class="bg-white border border-gray-200 rounded-lg p-4">
+              <h4 class="font-semibold text-gray-800 mb-2 flex items-center"><span class="mr-2">📞</span> Contact Information</h4>
+              <div class="text-gray-600 text-sm space-y-1">
+                <p><strong>Helpline:</strong> ${scheme.helpline || '1800-180-1551'}</p>
+                <p><strong>Email:</strong> ${scheme.email || 'support@agriculture.gov.in'}</p>
+                <p><strong>Website:</strong> ${scheme.website || 'www.agriculture.gov.in'}</p>
+              </div>
+            </div>
+
+            <div class="bg-white border border-gray-200 rounded-lg p-4">
+              <h4 class="font-semibold text-gray-800 mb-2 flex items-center"><span class="mr-2">📊</span> Scheme Statistics</h4>
+              <div class="text-gray-600 text-sm space-y-1">
+                <p><strong>Beneficiaries:</strong> ${scheme.totalBeneficiaries || 'Data not available'}</p>
+                <p><strong>Budget Allocated:</strong> ${formatCurrency(scheme.budgetAllocated) || 'As per government allocation'}</p>
+                <p><strong>Last Updated:</strong> ${formatDate(scheme.lastUpdated) || 'Recently'}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        ${scheme.importantNotes ? `
+⚠️ Important Notes
+${scheme.importantNotes}</p></div>` : ''}
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    async function handleApplyNow() {
+      if (!currentScheme) return;
+      try {
+        const applicationUrl = currentScheme.applicationUrl || currentScheme.officialUrl || '#';
+        if (applicationUrl === '#') { showNotification('Application URL not available for this scheme', 'warning'); return; }
+        trackUserAction('apply_now', currentScheme.id);
+        window.open(applicationUrl, '_blank', 'noopener,noreferrer');
+        showNotification('Redirecting to official application portal...', 'info');
+      } catch (error) {
+        console.error('Error handling apply now:', error);
+        showNotification('Error opening application portal', 'error');
+      }
+    }
+
+    async function handleDownloadGuidelines() {
+      if (!currentScheme) return;
+      try {
+        showNotification('Preparing guidelines download...', 'info');
+        const blob = await APIService.downloadGuidelines(currentScheme.id);
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(currentScheme.name || 'guidelines').replace(/[^a-zA-Z0-9]/g, '_')}_Guidelines.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        trackUserAction('download_guidelines', currentScheme.id);
+        showNotification('Guidelines downloaded successfully!', 'success');
+      } catch (error) {
+        console.error('Error downloading guidelines:', error);
+        showNotification('Error downloading guidelines. Please try again.', 'error');
+      }
+    }
+
+    function handleShareScheme() {
+      if (!currentScheme) return;
+      const shareData = {
+        title: currentScheme.name,
+        text: `Check out this government scheme: ${currentScheme.name} - ${currentScheme.shortDescription || currentScheme.description}`,
+        url: window.location.href
+      };
+      if (navigator.share) {
+        navigator.share(shareData).then(() => showNotification('Scheme shared successfully!', 'success')).catch((error) => { console.error(error); fallbackShare(shareData); });
+      } else fallbackShare(shareData);
+    }
+
+    function fallbackShare(shareData) {
+      const textToCopy = `${shareData.title}\n${shareData.text}\n${shareData.url}`;
+      navigator.clipboard.writeText(textToCopy).then(() => showNotification('Scheme details copied to clipboard!', 'success')).catch(() => showNotification('Unable to share. Please copy the URL manually.', 'warning'));
+    }
+
+    function filterAndSortSchemes() {
+      let filtered = [...allSchemes];
+      const searchTerm = searchInput.value.toLowerCase();
+      const selectedCategory = categoryFilterDropdown.value; // Get the selected category value from the dropdown
+      const activeFilterBtnCategory = document.querySelector('.filter-btn.active')?.dataset.category; // Get active filter button category
+
+      // --- Category Filtering ---
+      // Prioritize the category selected in the dropdown.
+
+      // If dropdown is empty, use the active filter button's category (if not 'all').
+
+      if (selectedCategory) {
+        filtered = filtered.filter(scheme => (scheme.category || '').toLowerCase() === selectedCategory.toLowerCase());
+      } else if (activeFilterBtnCategory && activeFilterBtnCategory !== 'all') {
+        filtered = filtered.filter(scheme => scheme.category === activeFilterBtnCategory);
+      }
+
+      // --- Search Filtering ---
+      if (searchTerm) {
+        filtered = filtered.filter(scheme =>
+          (scheme.name || '').toLowerCase().includes(searchTerm) ||
+          (scheme.shortDescription || '').toLowerCase().includes(searchTerm) ||
+          (scheme.description || '').toLowerCase().includes(searchTerm) ||
+          (scheme.category || '').toLowerCase().includes(searchTerm) ||
+          (scheme.benefits || '').toLowerCase().includes(searchTerm) ||
+          (scheme.eligibility || '').toLowerCase().includes(searchTerm) ||
+          (scheme.ministry || '').toLowerCase().includes(searchTerm)
+        );
+      }
+
+      // --- State and Ministry Filtering ---
+      const selectedState = stateFilter.value;
+      if (selectedState) {
+        filtered = filtered.filter(scheme =>
+          scheme.state === selectedState ||
+          scheme.coverage === selectedState ||
+          (selectedState === 'national' && (scheme.coverage === 'All India' || scheme.state === 'national'))
+        );
+      }
+
+      const selectedMinistry = ministryFilter.value;
+      if (selectedMinistry) {
+        filtered = filtered.filter(scheme => scheme.ministryCode === selectedMinistry);
+      }
+
+      // --- Sorting ---
+      const sortOption = sortBy.value;
+      filtered.sort((a, b) => {
+        switch (sortOption) {
+          case 'name': return (a.name || '').localeCompare(b.name || '');
+          case 'category': return (a.category || '').localeCompare(b.category || '');
+          case 'benefit': return (b.maxBenefit || 0) - (a.maxBenefit || 0);
+          case 'launch_date': return new Date(b.launchDate || 0) - new Date(a.launchDate || 0);
+          default: return 0;
+        }
+      });
+
+      filteredSchemes = filtered; // Update the globally filtered list
+      currentPage = 1; // Reset to the first page
+      renderSchemes(filteredSchemes); // Render the filtered and sorted schemes
+    }
+
+    function clearAllFilters() {
+      searchInput.value = '';
+      stateFilter.value = '';
+      ministryFilter.value = '';
+      sortBy.value = 'name';
+      categoryFilterDropdown.value = ''; // Reset category filter dropdown
+      filterBtns.forEach(btn => btn.classList.remove('active'));
+      document.querySelector('.filter-btn[data-category="all"]').classList.add('active'); // Ensure 'All' button is active
+      filterAndSortSchemes(); // Apply the cleared filters
+      showNotification('All filters cleared', 'info');
+    }
+
+    function trackUserAction(action, schemeId) {
+      try {
+        fetch('/api/analytics/track', { // Assuming this endpoint exists for analytics
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, schemeId, timestamp: new Date().toISOString(), userAgent: navigator.userAgent, referrer: document.referrer })
+        });
+      } catch (error) { console.warn('Analytics tracking failed:', error); }
+    }
+
+    function setupEventListeners() {
+      // Input listener for search
+      searchInput.addEventListener('input', debounce(filterAndSortSchemes, 300));
+
+      // Change listeners for filters and sort
+      stateFilter.addEventListener('change', filterAndSortSchemes);
+      ministryFilter.addEventListener('change', filterAndSortSchemes);
+      sortBy.addEventListener('change', filterAndSortSchemes);
+
+      // Listener for the category filter dropdown
+      categoryFilterDropdown.addEventListener('change', () => {
+        const selectedCategory = categoryFilterDropdown.value;
+        // Update the active state of the filter buttons for consistency
+        filterBtns.forEach(btn => {
+          if (btn.dataset.category === selectedCategory || (selectedCategory === '' && btn.dataset.category === 'all')) {
+            btn.classList.add('active');
+          } else {
+            btn.classList.remove('active');
+          }
+        });
+        filterAndSortSchemes(); // Trigger filtering
+      });
+
+      // Listeners for the category filter buttons
+      filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          filterBtns.forEach(b => b.classList.remove('active')); // Deactivate all buttons
+          btn.classList.add('active'); // Activate the clicked button
+          const category = btn.dataset.category;
+          // Update the category filter dropdown value when a filter button is clicked
+          categoryFilterDropdown.value = category === 'all' ? '' : category;
+          filterAndSortSchemes(); // Trigger filtering
+        });
+      });
+
+      // Modal event listeners
+      closeModal.addEventListener('click', () => modal.classList.add('hidden'));
+      applyNowBtn.addEventListener('click', handleApplyNow);
+      downloadGuidelinesBtn.addEventListener('click', handleDownloadGuidelines);
+      shareSchemeBtn.addEventListener('click', (e) => {
+        // Position popup near button
+        const rect = shareSchemeBtn.getBoundingClientRect();
+        sharePopup.style.top = `${rect.bottom + window.scrollY + 8}px`;
+        sharePopup.style.left = `${rect.left + window.scrollX}px`;
+        sharePopup.style.display = sharePopup.style.display === 'block' ? 'none' : 'block';
+      });
+
+      // Error modal event listeners
+      closeErrorModal.addEventListener('click', () => errorModal.classList.add('hidden'));
+      retryConnection.addEventListener('click', () => { errorModal.classList.add('hidden'); loadAllData(); });
+
+      // Notification close listener
+      closeNotification.addEventListener('click', () => notification.classList.add('hidden'));
+
+      // Refresh button listener
+      refreshData.addEventListener('click', () => { showNotification('Refreshing data...', 'info'); loadAllData(); });
+
+      // Close modals when clicking outside the content
+      [modal, errorModal].forEach(modalElement => modalElement.addEventListener('click', (e) => {
+        if (e.target === modalElement) modalElement.classList.add('hidden');
+      }));
+
+      // Keyboard shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          modal.classList.add('hidden');
+          errorModal.classList.add('hidden');
+          sharePopup.style.display = 'none'; // Also hide share popup on Escape
+        }
+        if (e.ctrlKey && e.key === 'k') { // Ctrl+K to focus search
+          e.preventDefault();
+          searchInput.focus();
+        }
+      });
+
+      // Hide share popup if clicking anywhere else on the document
+      document.addEventListener('click', (e) => {
+        if (!sharePopup.contains(e.target) && e.target !== shareSchemeBtn) {
+          sharePopup.style.display = 'none';
+        }
+      });
+    }
+
+    // Debounce utility function
+    function debounce(func, wait) {
+      let timeout;
+      return function executedFunction(...args) {
+        const later = () => { clearTimeout(timeout); func(...args); };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+      };
+    }
+
+    // --- Overridden loadAllData to ensure updateCategoryCounts is called ---
+    let originalLoadAllData = loadAllData; // Store the original function
+    loadAllData = async function() {
+      await originalLoadAllData(); // Execute the original loading logic
+      updateCategoryCounts(); // Call the new function to update counts after data is loaded
+    };
+    // --- End of override ---
+
+    // Function to update category counts dynamically based on allSchemes
+    function updateCategoryCounts() {
+      const counts = {
+        subsidy: 0,
+        insurance: 0,
+        loan: 0,
+        training: 0,
+        welfare: 0
+      };
+      allSchemes.forEach(scheme => {
+        if (scheme.category && counts.hasOwnProperty(scheme.category)) {
+          counts[scheme.category]++;
+        }
+      });
+      document.getElementById('subsidyCount').textContent = counts.subsidy;
+      document.getElementById('insuranceCount').textContent = counts.insurance;
+      document.getElementById('loanCount').textContent = counts.loan;
+      document.getElementById('trainingCount').textContent = counts.training;
+      document.getElementById('welfareCount').textContent = counts.welfare;
+      document.getElementById('totalSchemes').textContent = allSchemes.length; // Ensure total is also updated
+    }
+
+    // 1. Function to download guidelines for all schemes sequentially
+    async function downloadAllGuidelines() {
+      if (!allSchemes.length) {
+        showNotification('No schemes available to download guidelines', 'warning');
+        return;
+      }
+      showNotification('Downloading guidelines for all schemes...', 'info');
+      for (const scheme of allSchemes) {
+        try {
+          const blob = await APIService.downloadGuidelines(scheme.id);
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${(scheme.name || 'guidelines').replace(/[^a-zA-Z0-9]/g, '_')}_Guidelines.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+          // Small delay to avoid overwhelming browser or server
+          await new Promise(res => setTimeout(res, 500));
+        } catch (error) {
+          console.warn(`Failed to download guidelines for scheme ${scheme.name}:`, error);
+        }
+      }
+      showNotification('All available guidelines downloaded!', 'success');
+    }
+
+    // 2. Function to add a new scheme (POST request)
+    async function addNewScheme(newSchemeData) {
+      try {
+        const response = await fetch('/api/schemes', { // Assuming this endpoint exists for POST requests
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newSchemeData)
+        });
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Failed to add scheme: ${response.statusText} - ${errorText}`);
+        }
+        showNotification('New scheme added successfully!', 'success');
+        await loadAllData(); // Reload data to reflect the new scheme
+      } catch (error) {
+        console.error('Error adding new scheme:', error);
+        showNotification(`Error adding new scheme: ${error.message}`, 'error');
+      }
+    }
+
+    // Initialize the application
+    function initializeApp() {
+      setupEventListeners();
+      // loadAllData is now an overridden function that includes updateCategoryCounts
+      loadAllData();
+      trackUserAction('page_load', null);
+
+      // --- Override the downloadGuidelinesBtn listener here after DOM is ready ---
+      const downloadButton = document.getElementById('downloadGuidelinesBtn');
+      if (downloadButton) {
+        // Remove the original handler if it was somehow added earlier
+        downloadButton.removeEventListener('click', handleDownloadGuidelines);
+        // Add the new handler to download all guidelines
+        downloadButton.addEventListener('click', downloadAllGuidelines);
+      }
+    }
+
+    // Event listeners for online/offline status
+    window.addEventListener('online', () => { showNotification('Connection restored', 'success'); loadAllData(); });
+    window.addEventListener('offline', () => showNotification('You are offline. Some features may not work.', 'warning'));
+
+    // Ensure initialization happens after the DOM is fully loaded
+    document.addEventListener('DOMContentLoaded', initializeApp);
+
+  </script>
+</body>
+</html>

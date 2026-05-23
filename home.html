@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroCare - Smart Agriculture Solutions</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-image: url('https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/f9ddce08-834c-4a31-9a2f-e85ed83d93fe.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(20px);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .logo-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #4CAF50 0%, #8BC34A 100%);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 8px 25px rgba(76, 175, 80, 0.4);
+        }
+
+        .leaf-icon {
+            width: 35px;
+            height: 35px;
+            position: relative;
+        }
+
+        .leaf-shape {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #2E7D32 0%, #8BC34A 100%);
+            border-radius: 50% 10% 50% 10%;
+            transform: rotate(-45deg);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .water-drop {
+            width: 8px;
+            height: 12px;
+            background: #2196F3;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            transform: rotate(45deg);
+            position: absolute;
+        }
+
+        .logo h1 {
+            font-size: 42px;
+            font-weight: 700;
+            color: #2E7D32;
+            margin: 0;
+        }
+
+        .tagline {
+            color: #666;
+            font-size: 16px;
+            margin-top: 10px;
+            font-weight: 500;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+        }
+
+        .category-card {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 25px;
+            padding: 35px 30px;
+            text-align: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(15px);
+            cursor: pointer;
+        }
+
+        .category-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(76, 175, 80, 0.05), rgba(46, 125, 50, 0.02));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .category-card:hover::before {
+            opacity: 1;
+        }
+
+        .category-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+            border-color: rgba(76, 175, 80, 0.3);
+        }
+
+        .card-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            color: white;
+            font-weight: bold;
+            position: relative;
+            z-index: 1;
+        }
+
+        .weather-icon {
+            background: linear-gradient(135deg, #2196F3, #1976D2);
+            box-shadow: 0 10px 30px rgba(33, 150, 243, 0.4);
+        }
+
+        .market-icon {
+            background: linear-gradient(135deg, #FF9800, #F57C00);
+            box-shadow: 0 10px 30px rgba(255, 152, 0, 0.4);
+        }
+
+        .waste-icon {
+            background: linear-gradient(135deg, #8BC34A, #689F38);
+            box-shadow: 0 10px 30px rgba(139, 195, 74, 0.4);
+        }
+
+        .schemes-icon {
+            background: linear-gradient(135deg, #9C27B0, #7B1FA2);
+            box-shadow: 0 10px 30px rgba(156, 39, 176, 0.4);
+        }
+
+        .card-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .card-subtitle {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.5;
+            position: relative;
+            z-index: 1;
+        }
+
+        .background-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 0;
+        }
+
+        .background-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 30px 25px;
+                margin: 20px;
+            }
+            
+            .grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .category-card {
+                padding: 25px 20px;
+            }
+            
+            .card-icon {
+                width: 70px;
+                height: 70px;
+                font-size: 32px;
+            }
+
+            .logo h1 {
+                font-size: 36px;
+            }
+
+            .logo-icon {
+                width: 50px;
+                height: 50px;
+            }
+
+            .leaf-icon {
+                width: 30px;
+                height: 30px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 25px 20px;
+            }
+            
+            .header {
+                padding: 25px 20px;
+            }
+            
+            .logo h1 {
+                font-size: 32px;
+            }
+            
+            .tagline {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="background-image">
+        <img src="https://www.google.com/imgres?q=hd%20wallpaper%20hd%20images%20of%20agriculture%20with%20blue%20shade&imgurl=https%3A%2F%2Fthumbs.dreamstime.com%2Fb%2Fspring-green-agricultural-field-under-clear-blue-cloudy-sky-wallpaper-background-photo-177968746.jpg&imgrefurl=https%3A%2F%2Fwww.dreamstime.com%2Fspring-green-agricultural-field-under-clear-blue-cloudy-sky-wallpaper-background-photo-image177968746&docid=TOrIV-zip2rONM&tbnid=ru6HoCdfiA6HHM&vet=12ahUKEwju3tz43MqPAxX2fWwGHUpKHPUQM3oFCI4BEAA..i&w=800&h=530&hcb=2&ved=2ahUKEwju3tz43MqPAxX2fWwGHUpKHPUQM3oFCI4BEAA" alt="beutiful agricultural landscape with green fields and blue sky with white clouds" onerror="this.style.display='none'" />
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <div class="leaf-icon">
+                        <div class="leaf-shape">
+                            <div class="water-drop"></div>
+                        </div>
+                    </div>
+                </div>
+                <h1>AgroCare</h1>
+            </div>
+            <p class="tagline">Smart Agriculture Solutions</p>
+        </div>
+
+        <div class="grid">
+            <div class="category-card" onclick="navigateTo('weather.html')">
+                <div class="card-icon weather-icon">🌤</div>
+                <h3 class="card-title">Weather</h3>
+                <p class="card-subtitle">Real-time weather updates and forecasts for better crop planning and protection</p>
+            </div>
+
+            <div class="category-card" onclick="navigateTo('market-price')">
+                <div class="card-icon market-icon">📊</div>
+                <h3 class="card-title">Market Price</h3>
+                <p class="card-subtitle">Live commodity prices and market trends to help farmers make informed selling decisions</p>
+            </div>
+
+            <div class="category-card" onclick="navigateTo('agriculture-waste')">
+                <div class="card-icon waste-icon">♻</div>
+                <h3 class="card-title">Agriculture Waste</h3>
+                <p class="card-subtitle">Waste management and recycling solutions for sustainable farming practices</p>
+            </div>
+
+            <div class="category-card" onclick="navigateTo('government-schemes')">
+                <div class="card-icon schemes-icon">🏛</div>
+                <h3 class="card-title">Government Schemes</h3>
+                <p class="card-subtitle">Latest schemes and subsidies for farmers to maximize agricultural benefits</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function navigateTo(category) {
+            // Add smooth transition effect
+            document.body.style.opacity = '0.8';
+            
+            setTimeout(() => {
+                switch(category) {
+                    case 'weather':
+                        window.location.href = 'weather.html';
+                        break;
+                    case 'market-price':
+                        window.location.href = 'market-price.html';
+                        break;
+                    case 'agriculture-waste':
+                        window.location.href = 'agriculture-waste.html';
+                        break;
+                    case 'government-schemes':
+                        window.location.href = 'government-schemes.html';
+                        break;
+                    default:
+                        alert('Page not found!');
+                }
+                
+                document.body.style.opacity = '1';
+            }, 300);
+        }
+
+        // Add smooth loading animation
+        window.addEventListener('load', () => {
+            document.body.style.opacity = '0';
+            document.body.style.transition = 'opacity 0.5s ease-in-out';
+            setTimeout(() => {
+                document.body.style.opacity = '1';
+            }, 100);
+        });
+
+        // Add keyboard navigation support
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                const focusedElement = document.activeElement;
+                if (focusedElement.classList.contains('category-card')) {
+                    focusedElement.click();
+                }
+            }
+        });
+
+        // Make cards keyboard accessible
+        document.querySelectorAll('.category-card').forEach(card => {
+            card.setAttribute('tabindex', '0');
+            card.setAttribute('role', 'button');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crop Market Prices</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .loading {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-green-50 to-blue-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-green-800 mb-2">🌾 Crop Market Prices</h1>
+            <p class="text-gray-600">Get real-time market prices for crops across different locations</p>
+        </div>
+
+        <!-- Search Form -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8 max-w-md mx-auto">
+            <div class="space-y-4">
+                <div>
+                    <label for="crop" class="block text-sm font-medium text-gray-700 mb-2">Crop Name</label>
+                    <input type="text" id="crop" placeholder="e.g., Rice, Wheat, Tomato"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+                </div>
+
+                <div>
+                    <label for="location" class="block text-sm font-medium text-gray-700 mb-2">Location</label>
+                    <input type="text" id="location" placeholder="e.g., Delhi, Mumbai, Chennai"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+                </div>
+
+                <div>
+                    <label for="date" class="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                    <input type="date" id="date"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+                </div>
+
+                <div class="pt-2">
+                    <button onclick="searchPrices()"
+                            class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-200 flex items-center justify-center">
+                        <span id="searchText">Search Prices</span>
+                        <div id="loadingSpinner" class="loading ml-2 w-4 h-4 border-2 border-white border-t-transparent rounded-full hidden"></div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="hidden">
+            <!-- Search Summary -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-6 max-w-4xl mx-auto">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Search Results</h2>
+                <div id="searchSummary" class="text-gray-600"></div>
+            </div>
+
+            <!-- Price Cards -->
+            <div id="priceResults" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+                <!-- Results will be populated here -->
+            </div>
+        </div>
+
+        <!-- No Results Message -->
+        <div id="noResults" class="hidden text-center py-12">
+            <div class="text-6xl mb-4">📊</div>
+            <h3 class="text-xl font-semibold text-gray-700 mb-2">No Data Found</h3>
+            <p class="text-gray-500">Try adjusting your search criteria or check back later.</p>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="flex justify-between mt-8 max-w-4xl mx-auto gap-4">
+            <button onclick="goBack()" class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 px-6 rounded-lg transition duration-200 flex-1">
+                ← Back to Weather
+            </button>
+            <button onclick="refreshForm()" class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 px-6 rounded-lg transition duration-200 flex-1">
+                🔄 Refresh
+            </button>
+            <button onclick="goNext()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200 flex-1">
+                AgriWaste Info →
+            </button>
+        </div>
+
+        <!-- Demo Notice -->
+        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mt-8 max-w-4xl mx-auto">
+            <div class="flex items-start">
+                <div class="text-yellow-600 mr-3">⚠</div>
+                <div>
+                    <h4 class="font-semibold text-yellow-800">Demo Version</h4>
+                    <p class="text-yellow-700 text-sm mt-1">This interface shows sample data. Backend integration required for real market prices and data management.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Set today's date as default
+        document.getElementById('date').valueAsDate = new Date();
+
+        // Sample data for demonstration
+        const sampleData = {
+            'rice': {
+                'delhi': { price: '₹2,850', unit: 'per quintal', change: '+2.5%', trend: 'up', market: 'Azadpur Mandi' },
+                'mumbai': { price: '₹3,100', unit: 'per quintal', change: '+1.8%', trend: 'up', market: 'Vashi APMC' },
+                'chennai': { price: '₹2,950', unit: 'per quintal', change: '-0.5%', trend: 'down', market: 'Koyambedu Market' }
+            },
+            'wheat': {
+                'delhi': { price: '₹2,200', unit: 'per quintal', change: '+3.2%', trend: 'up', market: 'Azadpur Mandi' },
+                'mumbai': { price: '₹2,350', unit: 'per quintal', change: '+2.1%', trend: 'up', market: 'Vashi APMC' },
+                'punjab': { price: '₹2,150', unit: 'per quintal', change: '+1.5%', trend: 'up', market: 'Ludhiana Mandi' }
+            },
+            'tomato': {
+                'delhi': { price: '₹45', unit: 'per kg', change: '-5.2%', trend: 'down', market: 'Azadpur Mandi' },
+                'mumbai': { price: '₹52', unit: 'per kg', change: '-3.8%', trend: 'down', market: 'Vashi APMC' },
+                'bangalore': { price: '₹38', unit: 'per kg', change: '-2.1%', trend: 'down', market: 'Yeshwanthpur Market' }
+            }
+        };
+
+        function searchPrices() {
+            const crop = document.getElementById('crop').value.toLowerCase().trim();
+            const location = document.getElementById('location').value.toLowerCase().trim();
+            const date = document.getElementById('date').value;
+
+            if (!crop || !location || !date) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            // Show loading state
+            showLoading(true);
+
+            // Simulate API call delay
+            setTimeout(() => {
+                showLoading(false);
+
+                // In a real application, this would be an API call to your backend
+                // Example: fetch('/api/crop-prices', { method: 'POST', body: JSON.stringify({crop, location, date}) })
+
+                displayResults(crop, location, date);
+            }, 1500);
+        }
+
+        function showLoading(isLoading) {
+            const searchText = document.getElementById('searchText');
+            const spinner = document.getElementById('loadingSpinner');
+
+            if (isLoading) {
+                searchText.textContent = 'Searching...';
+                spinner.classList.remove('hidden');
+            } else {
+                searchText.textContent = 'Search Prices';
+                spinner.classList.add('hidden');
+            }
+        }
+
+        function displayResults(crop, location, date) {
+            const resultsSection = document.getElementById('resultsSection');
+            const noResults = document.getElementById('noResults');
+            const searchSummary = document.getElementById('searchSummary');
+            const priceResults = document.getElementById('priceResults');
+
+            // Update search summary
+            searchSummary.innerHTML = `
+                <div class="flex flex-wrap gap-4">
+                    <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">🌾 ${crop.charAt(0).toUpperCase() + crop.slice(1)}</span>
+                    <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">📍 ${location.charAt(0).toUpperCase() + location.slice(1)}</span>
+                    <span class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-medium">📅 ${new Date(date).toLocaleDateString()}</span>
+                </div>
+            `;
+
+            // Get sample data for the specific crop and location
+            const cropData = sampleData[crop];
+            let foundData = null;
+
+            if (cropData && cropData[location]) {
+                foundData = cropData[location];
+            }
+
+            if (foundData) {
+                // Show result for the specific crop and location
+                const trendIcon = foundData.trend === 'up' ? '📈' : '📉';
+                const trendColor = foundData.trend === 'up' ? 'text-green-600' : 'text-red-600';
+                const changeColor = foundData.trend === 'up' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+
+                const resultsHTML = `
+                    <div class="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition duration-200 col-span-full max-w-md mx-auto">
+                        <div class="flex justify-between items-start mb-4">
+                            <h3 class="text-lg font-semibold text-gray-800 capitalize">${location}</h3>
+                            <span class="${changeColor} px-2 py-1 rounded-full text-sm font-medium">${foundData.change}</span>
+                        </div>
+
+                        <div class="text-4xl font-bold text-green-600 mb-2">${foundData.price}</div>
+                        <div class="text-gray-500 mb-4">${foundData.unit}</div>
+
+                        <div class="border-t pt-4 space-y-3">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-gray-600">Market:</span>
+                                <span class="font-medium">${foundData.market}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-gray-600">Trend:</span>
+                                <span class="${trendColor} font-medium">${trendIcon} ${foundData.trend === 'up' ? 'Rising' : 'Falling'}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-gray-600">Date:</span>
+                                <span class="font-medium">${new Date(date).toLocaleDateString()}</span>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-3 mt-4">
+                                <h4 class="font-semibold text-gray-800 mb-2">Price Details</h4>
+                                <div class="text-sm text-gray-600">
+                                    <p>• Current market rate for ${crop}</p>
+                                    <p>• Location: ${location.charAt(0).toUpperCase() + location.slice(1)}</p>
+                                    <p>• Last updated: ${new Date().toLocaleDateString()}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                priceResults.innerHTML = resultsHTML;
+                resultsSection.classList.remove('hidden');
+                noResults.classList.add('hidden');
+            } else {
+                // Show no results with helpful message
+                noResults.innerHTML = `
+                    <div class="text-6xl mb-4">📊</div>
+                    <h3 class="text-xl font-semibold text-gray-700 mb-2">No Data Found</h3>
+                    <p class="text-gray-500 mb-4">No price data available for <strong>${crop} in ${location}</strong> on ${new Date(date).toLocaleDateString()}</p>
+                    <div class="text-sm text-gray-400">
+                        <p>Available combinations:</p>
+                        <p>Rice: Delhi, Mumbai, Chennai</p>
+                        <p>Wheat: Delhi, Mumbai, Punjab</p>
+                        <p>Tomato: Delhi, Mumbai, Bangalore</p>
+                    </div>
+                `;
+                resultsSection.classList.add('hidden');
+                noResults.classList.remove('hidden');
+            }
+        }
+
+        // --- Navigation Functions ---
+        function goBack() {
+            // Replace 'your_weather_page.html' with the actual URL of your weather page.
+            console.log("Navigating back to the weather page...");
+            window.location.href = 'your_weather_page.html'; // <-- Update this URL
+        }
+
+        function goNext() {
+            // Replace 'your_agriwaste_page.html' with the actual URL of your AgriWaste page.
+            console.log("Navigating to the AgriWaste page...");
+            window.location.href = 'your_agriwaste_page.html'; // <-- Update this URL
+        }
+        // --- End Navigation Functions ---
+
+        // Refresh form function
+        function refreshForm() {
+            // Clear input fields
+            document.getElementById('crop').value = '';
+            document.getElementById('location').value = '';
+            // Reset date to today
+            document.getElementById('date').valueAsDate = new Date();
+
+            // Hide results and no results sections
+            document.getElementById('resultsSection').classList.add('hidden');
+            document.getElementById('noResults').classList.add('hidden');
+
+            // Reset search button text and spinner if needed
+            showLoading(false);
+        }
+
+        // Allow Enter key to trigger search
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchPrices();
+            }
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97c27fb281e0ba26',t:'MTc1NzM3NzAwNy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
+</body>
+</html>
